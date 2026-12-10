@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 class CashRegister:
     def __init__(self, discount=0):
         self._discount = 0              # safe default if the input is invalid
@@ -7,7 +5,6 @@ class CashRegister:
         self.total = 0
         self.items = []
         self.previous_transactions = []
-        self._discount_applied = False
 
     # ---- discount property ----
     @property
@@ -22,14 +19,9 @@ class CashRegister:
         else:
             print("Not valid discount")
 
-    # ---- helpers ----
-    def _after_discount(self, amount):
-        return round(amount * (100 - self.discount) / 100, 2)
-
     # ---- methods ----
     def add_item(self, item, price, quantity=1):
-        amount = price * quantity
-        self.total = round(self.total + amount, 2)
+        self.total = round(self.total + price * quantity, 2)
         self.items.extend([item] * quantity)
         self.previous_transactions.append(
             {"item": item, "price": price, "quantity": quantity}
@@ -39,24 +31,14 @@ class CashRegister:
         if self.discount == 0:
             print("There is no discount to apply.")
             return
-        if self._discount_applied:
-            print("Discount has already been applied.")
-            return
-        self.total = self._after_discount(self.total)
-        self._discount_applied = True
-        print(f"After the discount, the total comes to ${self.total}.")
+        self.total = round(self.total * (100 - self.discount) / 100, 2)
+        shown = int(self.total) if self.total == int(self.total) else self.total
+        print(f"After the discount, the total comes to ${shown}.")
 
     def void_last_transaction(self):
         if not self.previous_transactions:
             print("There are no transactions to void.")
             return
-
         last = self.previous_transactions.pop()
-
-        # remove this transaction's items from the end of the items list
+        self.total = round(self.total - last["price"] * last["quantity"], 2)
         self.items = self.items[: len(self.items) - last["quantity"]]
-
-        # rebuild the total from what's left so it stays correct,
-        # even if a discount was already applied
-        subtotal = sum(t["price"] * t["quantity"] for t in self.previous_transactions)
-        self.total = self._after_discount(subtotal) if self._discount_applied else round(subtotal, 2)
